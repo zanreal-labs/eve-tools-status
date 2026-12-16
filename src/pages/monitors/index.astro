@@ -1,0 +1,9 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import { MonitorsView } from "@/views/monitors";
+import { loadStatus } from "@/lib/status";
+
+const data = await loadStatus().catch(() => null);
+---
+
+<Layout title="Monitors — EVE Tools Status"><MonitorsView data={data} /></Layout>

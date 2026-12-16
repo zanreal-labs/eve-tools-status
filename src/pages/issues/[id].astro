@@ -1,0 +1,27 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import { IncidentView } from "@/views/incident";
+import { loadIncident } from "@/lib/status";
+import { MONITORS } from "@/lib/monitors";
+
+const id = Astro.params.id ?? "";
+let data;
+try {
+  data = await loadIncident(id);
+} catch {
+  return new Response("status data unavailable", { status: 503 });
+}
+if (!data) return new Response(null, { status: 404 });
+
+const tool = MONITORS.find((m) => m.id === data.meta.monitorId)?.name ?? data.meta.monitorId;
+const isMaint = data.meta.kind === "maint";
+const date = new Date(data.meta.startedAt).toISOString().slice(0, 10);
+const what = isMaint ? "planned maintenance" : "outage";
+---
+
+<Layout
+  title={`${tool} ${what} — ${date} | EVE Tools Status`}
+  description={`${tool} ${isMaint ? "planned maintenance window" : "availability incident"} on ${date}, detected by EVE Tools Status checks from 4 regions. Full per-region timeline inside.`}
+>
+  <IncidentView data={data} />
+</Layout>

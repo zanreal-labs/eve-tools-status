@@ -1,0 +1,9 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import { EventsView } from "@/views/events";
+import { loadIncidentFeed } from "@/lib/status";
+
+const feed = await loadIncidentFeed().catch(() => null);
+---
+
+<Layout title="Events — EVE Tools Status"><EventsView feed={feed} /></Layout>

@@ -1,32 +1,35 @@
 {
   "name": "eve-tools-status",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
+  "type": "module",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start"
+    "dev": "astro dev",
+    "build": "astro build",
+    "check": "astro sync && cf workers types && tsc --noEmit",
+    "types": "cf workers types",
+    "deploy": "astro build && cf deploy --prebuilt",
+    "db:migrate": "cf d1 migrations apply $ETS_D1_ID --dir migrations"
   },
   "dependencies": {
-    "@aws-sdk/client-sesv2": "^3.1083.0",
-    "@c15t/react": "^2.1.0",
-    "@c15t/scripts": "^2.1.0",
-    "@c15t/translations": "^2.1.0",
-    "@upstash/redis": "^1.38.0",
-    "@vercel/functions": "^3.7.5",
-    "lucide-react": "^1.23.0",
-    "next": "^16.5.1",
+    "@astrojs/cloudflare": "^15.0.0",
+    "@astrojs/react": "^7.1.10",
+    "@c15t/react": "^2.4.1",
+    "@c15t/scripts": "^2.3.0",
+    "@c15t/translations": "^2.3.0",
+    "astro": "^7.5.1",
+    "lucide-react": "^1.93.0",
     "react": "^19.2.9",
     "react-dom": "^19.2.9"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.1.10",
-    "@types/node": "^24.0.0",
-    "@types/react": "^19.2.17",
-    "tailwindcss": "^4.1.10",
-    "typescript": "^5.8.0"
-  },
-  "overrides": {
-    "next": "$next"
+    "@cloudflare/vite-plugin": "^2.0.0",
+    "@cloudflare/workers-types": "^5.20261214.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "cf": "^1.1.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2"
   }
 }

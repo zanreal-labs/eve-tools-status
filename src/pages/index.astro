@@ -1,0 +1,9 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import { HomeView } from "@/views/home";
+import { loadStatus } from "@/lib/status";
+
+const data = await loadStatus().catch(() => null);
+---
+
+<Layout><HomeView data={data} /></Layout>
