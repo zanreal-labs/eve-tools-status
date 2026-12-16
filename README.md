@@ -1,60 +1,72 @@
 # EVE Tools Status
 
-Status page for EVE Online community tools — https://eve-tools-status.com
+Status page for EVE Online community tools - https://eve-tools-status.com
 
 29 monitors across 6 categories (core services, killboards, market & industry,
-maps & intel, wormholes, reference), checked every 15 minutes from 4 Vercel
-regions (`iad1`, `sfo1`, `fra1`, `syd1`).
+maps & intel, wormholes, reference), checked every 15 minutes from 4 regions
+(US East, US West, Europe, Oceania).
+
+Runs entirely on Cloudflare: Astro on Workers, data in D1, probes in Durable
+Objects. Config: [cloudflare.config.ts](cloudflare.config.ts).
 
 ## How it works
 
-- Four `vercel.json` crons (`*/15 * * * *`), one per region, hit
-  `/api/check/{region}` directly. Each route is pinned to its region via
-  `preferredRegion`, fetches every monitor URL in parallel and records status +
-  latency. There is no orchestrator in the scheduled path on purpose: a fan-out
-  function spends its whole life awaiting the region it called, which billed a
-  fifth function for the duration of the slowest region on every run
-- `/api/cron` still fans out to all four regions, for triggering a full round
-  by hand
-- Results land in Upstash Redis (`ets:*` keys): latest snapshot, one daily
-  aggregate hash per day (100-day TTL), status-transition events
+- One Cron Trigger (`*/15 * * * *`) runs a round: four `RegionProbe` Durable
+  Objects, created with location hints `enam`, `wnam`, `weur` and `oc`, fetch
+  every monitor URL in parallel from where they live and record status and
+  latency in D1 ([src/lib/rounds.ts](src/lib/rounds.ts),
+  [src/lib/checks.ts](src/lib/checks.ts)). Region ids (`iad1`, `sfo1`,
+  `fra1`, `syd1`) are the ones the Vercel version used, so the history carries
+  over.
+- D1 tables ([migrations/](migrations/)): latest probe per monitor and
+  region, daily aggregates (100 days), status-transition events, incidents
+  with their timelines, suggestions, partner applications, rate limits.
+- After each round the Worker rewrites two read models (`snapshots`: the status
+  overview and the incident feed), so a page render reads one row.
+- Pages and GET APIs are cached in the Workers cache for 60 s (badges 300 s,
+  [src/worker.ts](src/worker.ts)): a visitor costs no D1 read in between.
 - UI: Status (45-day uptime bars), Events (incident log), Monitors (live
-  per-region state) + a suggest-a-tool form
-- Every page reads KV through a cached loader (`use cache`, 60s revalidate),
-  so the pages are prerendered and served from the CDN. Data that only changes
-  once per check cycle does not need a function invocation and a 49-command
-  pipeline per visitor
+  per-region state), Partners, Docs, plus a suggest-a-tool form.
 
-## Environment variables
+## Configuration
 
-| Var | Source |
+| Binding | What |
 | --- | --- |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Upstash KV via Vercel Marketplace (auto-injected on connect) |
-| `CRON_SECRET` | Random secret; Vercel cron sends it automatically, also guards `/api/check/*` and `/api/debug` |
+| `DB` | D1 database `eve-tools-status` |
+| `REGION_PROBE` | Durable Object namespace for the regional probes |
+| `EMAIL` | Email Sending, for partner applications (`EMAIL_FROM` must be on a domain onboarded to Email Sending) |
+| `CRON_SECRET` | Secret. Guards `/api/check/*`, `/api/cron`, `/api/debug`, `/api/probe` |
 
 ## Development
 
 ```sh
 npm install
-vercel env pull .env.development.local
+npx cf d1 migrations apply <database id> --local
+echo "CRON_SECRET=dev" > .dev.vars
 npm run dev
+curl -H "Authorization: Bearer dev" http://localhost:4321/api/cron
 ```
 
-Trigger a check manually:
+## Deploy
 
 ```sh
-curl -H "Authorization: Bearer $CRON_SECRET" https://<deployment>/api/cron
+npm run deploy                     # astro build && cf deploy --prebuilt
+npx cf d1 migrations apply <database id>   # schema changes
 ```
 
-Review visitor tool suggestions:
+Trigger a full round by hand, or review tool suggestions:
 
 ```sh
-curl -H "Authorization: Bearer $CRON_SECRET" https://<deployment>/api/debug
+curl -H "Authorization: Bearer $CRON_SECRET" https://eve-tools-status.com/api/cron
+curl -H "Authorization: Bearer $CRON_SECRET" https://eve-tools-status.com/api/debug
 ```
 
-Monitors are defined in [lib/monitors.ts](lib/monitors.ts). Before adding one,
-probe it with curl — sites behind aggressive bot protection (e.g. Cloudflare)
-may 403 datacenter IPs and show as permanently down.
+Monitors are defined in [src/lib/monitors.ts](src/lib/monitors.ts). Before
+adding one, probe it with curl - sites behind aggressive bot protection may
+challenge datacenter IPs and show as permanently down.
+
+The move from Upstash used [scripts/import-upstash.mjs](scripts/import-upstash.mjs)
+(Redis dump to SQL).
 
 ---
 

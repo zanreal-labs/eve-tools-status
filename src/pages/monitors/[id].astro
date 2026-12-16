@@ -1,0 +1,17 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import { MonitorView } from "@/views/monitor";
+import { loadMonitorDetail } from "@/lib/status";
+import { MONITORS } from "@/lib/monitors";
+
+const monitor = MONITORS.find((m) => m.id === Astro.params.id);
+if (!monitor) return new Response(null, { status: 404 });
+const detail = await loadMonitorDetail(monitor.id).catch(() => null);
+---
+
+<Layout
+  title={`${monitor.name} status & uptime — EVE Tools Status`}
+  description={`Is ${monitor.name} down? Live availability, response times and incident history for ${monitor.name} (${monitor.description}), checked every 15 minutes from 4 regions.`}
+>
+  <MonitorView monitor={monitor} detail={detail} />
+</Layout>

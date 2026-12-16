@@ -1,6 +1,0 @@
-import { makeCheckHandler } from "@/lib/check-route";
-
-export const preferredRegion = "sfo1";
-export const maxDuration = 60;
-
-export const GET = makeCheckHandler("sfo1");

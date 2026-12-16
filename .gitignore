@@ -1,8 +1,11 @@
 node_modules
-.next
-.vercel
-.env*.local
-*.tsbuildinfo
-next-env.d.ts
-.cron-secret.local
+dist
+.astro
+.wrangler
+.dev.vars*
+.env*
 .claude/
+
+!.dev.vars.example
+!.env.example
+.cloudflare/
