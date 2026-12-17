@@ -24,7 +24,7 @@ export default defineConfig({
     entrypoint: "./src/worker.ts",
     workersDev: false,
     previewUrls: false,
-    observability: { enabled: true, traces: { enabled: true } },
+    observability: { enabled: true, issues: { enabled: true }, traces: { enabled: true } },
     domains: ["eve-tools-status.com"],
     triggers: [triggers.scheduled({ schedule: "*/15 * * * *" })],
     env: {
